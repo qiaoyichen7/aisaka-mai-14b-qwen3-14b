@@ -33,12 +33,17 @@ tags:
 最省事的一条路，不需要 clone 任何仓库
 
 ```powershell
-# 1. 建一个带麻衣人设的本地模型，第一次会自动下载 14.6GB
+# 1. 把带人设的 Modelfile 下下来（几 KB）
+irm https://huggingface.co/qiaoyichen7/aisaka-mai-14b-gguf/raw/main/Modelfile.hf -OutFile Modelfile.hf
+
+# 2. 建一个带麻衣人设的本地模型，这一步会自动下载 14.6GB
 ollama create mai-14b -f Modelfile.hf
 
-# 2. 直接聊
+# 3. 直接聊
 ollama run mai-14b
 ```
+
+`ollama create -f` 只认本地文件，所以第一步不能省
 
 `Modelfile.hf` 就在本仓库里，内容等价于：
 

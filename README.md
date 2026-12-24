@@ -48,11 +48,17 @@
 权重已经放在 Hugging Face，**不需要显卡去训练，也不需要 clone 本仓库**，一条命令就能拉下来，15GB 左右
 
 ```powershell
-# 一条命令：自动下载 14.62GB 的 Q8_0 GGUF 并建好带人设的本地模型
-ollama create mai-14b -f https://huggingface.co/qiaoyichen7/aisaka-mai-14b-gguf/raw/main/Modelfile.hf
+# 1. 把带人设的 Modelfile 下下来（几 KB）
+irm https://huggingface.co/qiaoyichen7/aisaka-mai-14b-gguf/raw/main/Modelfile.hf -OutFile Modelfile.hf
 
+# 2. 建模型，这一步会自动下载 14.62GB 的 Q8_0 GGUF
+ollama create mai-14b -f Modelfile.hf
+
+# 3. 直接聊
 ollama run mai-14b
 ```
+
+注意 `ollama create -f` 只认本地文件，不认 URL，所以第 1 步不能省
 
 或者先 clone 再用本地 Modelfile（效果一样，方便改参数）
 

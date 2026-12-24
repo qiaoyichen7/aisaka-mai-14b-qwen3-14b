@@ -30,20 +30,34 @@ tags:
 
 ## 下载即用（Ollama 0.40+）
 
-最省事的一条路，不需要 clone 任何仓库
+这个 GGUF 与作者本机在跑的模型是同一份字节，层摘要 `3951167dc2c7773506888e32027147408c0d7ba5349178e5e6da9a9f9b3ae829` 完全一致，不是缩水版
+
+**推荐：脚本装（断点续传）**
 
 ```powershell
-# 1. 把带人设的 Modelfile 下下来（几 KB）
-irm https://huggingface.co/qiaoyichen7/aisaka-mai-14b-gguf/raw/main/Modelfile.hf -OutFile Modelfile.hf
-
-# 2. 建一个带麻衣人设的本地模型，这一步会自动下载 14.6GB
-ollama create mai-14b -f Modelfile.hf
-
-# 3. 直接聊
+git clone https://github.com/qiaoyichen7/aisaka-mai-14b
+pwsh -File aisaka-mai-14b\scripts\get_q8.ps1
 ollama run mai-14b
 ```
 
-`ollama create -f` 只认本地文件，所以第一步不能省
+**备选：ollama 直接拉**
+
+```powershell
+ollama run hf.co/qiaoyichen7/aisaka-mai-14b-gguf:Q8_0
+```
+
+这条要求 `hf.co` 直连，挂着 TUN 类代理时会报 `redirect target not allowed: hf.co resolves to non-public 198.18.x.x`，那就用上面的脚本
+
+**手工：自己拼 Modelfile**
+
+```powershell
+irm https://huggingface.co/qiaoyichen7/aisaka-mai-14b-gguf/raw/main/Modelfile.hf -OutFile Modelfile.hf
+# 把 FROM 改成本地 gguf 路径
+ollama create mai-14b -f Modelfile.hf
+ollama run mai-14b
+```
+
+`ollama create -f` 只认本地文件，不认 URL
 
 `Modelfile.hf` 就在本仓库里，内容等价于：
 

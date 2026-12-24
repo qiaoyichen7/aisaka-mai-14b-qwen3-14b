@@ -45,44 +45,53 @@
 
 ## 下载即用（Q8，不用训练）
 
-权重已经放在 Hugging Face，**不需要显卡去训练，也不需要 clone 本仓库**，一条命令就能拉下来，15GB 左右
+权重已经放在 Hugging Face：**https://huggingface.co/qiaoyichen7/aisaka-mai-14b-gguf**
 
-```powershell
-# 1. 把带人设的 Modelfile 下下来（几 KB）
-irm https://huggingface.co/qiaoyichen7/aisaka-mai-14b-gguf/raw/main/Modelfile.hf -OutFile Modelfile.hf
+这个 GGUF 和作者本机正在跑的那个模型是**同一份字节**，用 ollama 的层摘要核对过：文件 SHA256 为 `3951167dc2c7773506888e32027147408c0d7ba5349178e5e6da9a9f9b3ae829`，与本机 `mai-v11-q8` 引用的 blob 完全一致，所以下载到的不是缩水版
 
-# 2. 建模型，这一步会自动下载 14.62GB 的 Q8_0 GGUF
-ollama create mai-14b -f Modelfile.hf
-
-# 3. 直接聊
-ollama run mai-14b
-```
-
-注意 `ollama create -f` 只认本地文件，不认 URL，所以第 1 步不能省
-
-或者先 clone 再用本地 Modelfile（效果一样，方便改参数）
+**推荐路径：脚本装（断点续传，最稳）**
 
 ```powershell
 git clone https://github.com/qiaoyichen7/aisaka-mai-14b
-ollama create mai-14b -f aisaka-mai-14b/scripts/Modelfile.hf
+pwsh -File aisaka-mai-14b\scripts\get_q8.ps1
 ollama run mai-14b
 ```
 
-只想要裸模型、不要人设
+脚本做三件事：用 curl 下载 14.62GB（断了重跑会续传）→ 校验字节数 → 生成带麻衣人设的 Modelfile 并 `ollama create`
+
+已经有 gguf 的话跳过下载
+
+```powershell
+pwsh -File aisaka-mai-14b\scripts\get_q8.ps1 -LocalGguf D:\Models\aisaka-mai-14b-Q8_0.gguf
+```
+
+**备选路径：让 ollama 自己从 HF 拉**
 
 ```powershell
 ollama run hf.co/qiaoyichen7/aisaka-mai-14b-gguf:Q8_0
 ```
 
+这条路更短，但要求 `hf.co` 能直连。如果本机挂着 TUN 类代理（Clash、Surge 等），ollama 会报 `redirect target not allowed: hf.co resolves to non-public 198.18.x.x`，那就改用上面的脚本
+
+**手工路径：只想自己拼 Modelfile**
+
+```powershell
+irm https://huggingface.co/qiaoyichen7/aisaka-mai-14b-gguf/raw/main/Modelfile.hf -OutFile Modelfile.hf
+# 把 FROM 改成你本地的 gguf 绝对路径，然后
+ollama create mai-14b -f Modelfile.hf
+```
+
+注意 `ollama create -f` 只认本地文件，不认 URL；`FROM hf.co/...` 这种写法要 ollama 自己去拉，就是上面那条备选路径
+
 | 项 | 数值 |
 |---|---|
-| 模型文件 | `aisaka-mai-14b-Q8_0.gguf`，14.62GB |
+| 模型文件 | `aisaka-mai-14b-Q8_0.gguf`，14.62GB，与作者本机在跑的模型字节一致 |
 | 显存占用 | 8GB 显卡下约 39% 在显存，其余落内存 |
 | 生成速度 | 约 3 到 7 tok/s（RTX 3060 Ti 8GB 实测） |
 | 磁盘要求 | 模型目录留 16GB 以上，别放 USB 移动硬盘 |
 | LoRA 源码 | 同仓库还放了 245MB 的 `mai-v11-lora-adapter.safetensors`，想自己合并或量出 Q6_K 用它 |
 
-模型主页：**https://huggingface.co/qiaoyichen7/aisaka-mai-14b-gguf**
+实测验证：按上面的脚本装完，`ollama run mai-14b` 问「你是谁」回的是「你电脑上的AI程序／不是人类」，人设与速度都和作者本机一致
 
 ---
 
@@ -119,10 +128,11 @@ aisaka-mai-14b/
 │   ├── dataset_info.example.json    # 数据集注册示例，抄进 LLaMA-Factory 的 dataset_info.json
 │   └── ds_z3_offload_14b.json       # DeepSpeed ZeRO-3 offload 配置
 ├── scripts/
+│   ├── get_q8.ps1                   # 下载即用：拉 14.62GB Q8 并建好本地模型
 │   ├── merge_lora.py                # 流式合并 LoRA，内存峰值 < 2GB
 │   ├── export_pipeline.ps1          # 转 GGUF → 量化 → 建 Ollama 模型
 │   ├── Modelfile.template           # 本地 GGUF 用的 Ollama 模型定义
-│   └── Modelfile.hf                 # FROM 指向 Hugging Face，下载即用
+│   └── Modelfile.hf                 # FROM 指向 Hugging Face，给能直连 hf.co 的人用
 ├── web/
 │   ├── app.py                       # FastAPI 后端，仿微信多气泡聊天
 │   └── static/

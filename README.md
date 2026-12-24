@@ -1,11 +1,7 @@
-# AisakaMai-14B · 樱岛麻衣中文本地大模型小说对话版
+# AisakaMai-14B · 樱岛麻衣中文本地部署大模型小说对话版
 
-> 基于 **Qwen3-14B** 的 LoRA 微调项目，把「樱岛麻衣」的语气与人设注入本地大模型，同时让它清楚自己是**跑在你自己电脑上的 AI**，不是真人、不是云端服务
->
+> 基于 **Qwen3-14B** 的 LoRA 微调项目
 > 附带一个仿微信的多气泡网页聊天前端，支持流式输出、图片输入、本地语音转写、长期记忆
-
-
----
 
 ## 目录结构
 
@@ -35,8 +31,6 @@ aisaka-mai-14b/
     ├── TRAINING.md                  # 完整训练记录与踩坑清单
     └── HF_MODEL_CARD.md             # Hugging Face 模型主页那份说明
 ```
-
----
 
 ## 快速开始
 
@@ -72,7 +66,7 @@ FORCE_TORCHRUN=1 NPROC_PER_NODE=1 python -m llamafactory.launcher train \
   /path/to/config/qwen3_14b_mai_qlora.yaml
 ```
 
-8GB 显存下的关键设置（缺一不可）
+如果你使用的是8GB 显存，需要设置
 
 ```yaml
 quantization_bit: 4
@@ -96,7 +90,7 @@ python scripts/merge_lora.py --base  <Qwen3-14B 目录> \
 # 也支持按位置传：python scripts/merge_lora.py <基座> <LoRA> <输出> <强度>
 ```
 
-逐张量流式计算 `W + scale × (B @ A)`，内存峰值不到 2GB，28GB 的模型在 16GB 内存的机器上也能合
+逐张量流式计算 `W + scale × (B @ A)`，内存峰值不到 2GB
 
 ### 3. 转 GGUF 并量化
 

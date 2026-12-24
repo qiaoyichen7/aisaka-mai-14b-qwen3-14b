@@ -15,11 +15,11 @@ tags:
   - conversational
 ---
 
-# AisakaMai-14B · 樱岛麻衣中文本地大模型小说对话版（GGUF）
+# aisaka-mai-14b/Qwen3-14B · 樱岛麻衣中文本地大模型小说对话版（GGUF）
 
 基于 **Qwen/Qwen3-14B** 的 QLoRA 微调，把「樱岛麻衣」的语气与人设注入一个跑在本地电脑上的中文对话模型
 
-代码、训练配置与网页前端在 GitHub：**[qiaoyichen7/aisaka-mai-14b](https://github.com/qiaoyichen7/aisaka-mai-14b)**
+代码、训练配置与网页前端在 GitHub：**[qiaoyichen7/aisaka-mai-14b-qwen3-14b](https://github.com/qiaoyichen7/aisaka-mai-14b-qwen3-14b)**
 
 ## 文件说明
 
@@ -35,15 +35,15 @@ tags:
 **推荐：脚本装（断点续传）**
 
 ```powershell
-git clone https://github.com/qiaoyichen7/aisaka-mai-14b
-pwsh -File aisaka-mai-14b\scripts\get_q8.ps1
+git clone https://github.com/qiaoyichen7/aisaka-mai-14b-qwen3-14b
+pwsh -File aisaka-mai-14b-qwen3-14b\scripts\get_q8.ps1
 ollama run mai-14b
 ```
 
 **备选：ollama 直接拉**
 
 ```powershell
-ollama run hf.co/qiaoyichen7/aisaka-mai-14b-gguf:Q8_0
+ollama run hf.co/qiaoyichen7/aisaka-mai-14b-qwen3-14b:Q8_0
 ```
 
 这条要求 `hf.co` 直连，挂着 TUN 类代理时会报 `redirect target not allowed: hf.co resolves to non-public 198.18.x.x`，那就用上面的脚本
@@ -51,7 +51,7 @@ ollama run hf.co/qiaoyichen7/aisaka-mai-14b-gguf:Q8_0
 **手工：自己拼 Modelfile**
 
 ```powershell
-irm https://huggingface.co/qiaoyichen7/aisaka-mai-14b-gguf/raw/main/Modelfile.hf -OutFile Modelfile.hf
+irm https://huggingface.co/qiaoyichen7/aisaka-mai-14b-qwen3-14b/raw/main/Modelfile.hf -OutFile Modelfile.hf
 # 把 FROM 改成本地 gguf 路径
 ollama create mai-14b -f Modelfile.hf
 ollama run mai-14b
@@ -62,7 +62,7 @@ ollama run mai-14b
 `Modelfile.hf` 就在本仓库里，内容等价于：
 
 ```
-FROM hf.co/qiaoyichen7/aisaka-mai-14b-gguf:Q8_0
+FROM hf.co/qiaoyichen7/aisaka-mai-14b-qwen3-14b:Q8_0
 PARAMETER temperature 0.85
 PARAMETER top_p 0.9
 PARAMETER top_k 40
@@ -75,7 +75,7 @@ SYSTEM """你是樱岛麻衣，但你是人工智能，不是真人...（完整�
 不想带人设、只想要裸模型，也可以直接
 
 ```powershell
-ollama run hf.co/qiaoyichen7/aisaka-mai-14b-gguf:Q8_0
+ollama run hf.co/qiaoyichen7/aisaka-mai-14b-qwen3-14b:Q8_0
 ```
 
 ## 硬件实测
@@ -110,8 +110,8 @@ ollama run hf.co/qiaoyichen7/aisaka-mai-14b-gguf:Q8_0
 GitHub 仓库里带一个仿微信多气泡的网页界面，支持流式输出、图片输入、本地 Whisper 语音、`记住：xxx` 长期记忆
 
 ```powershell
-git clone https://github.com/qiaoyichen7/aisaka-mai-14b
-cd aisaka-mai-14b\web
+git clone https://github.com/qiaoyichen7/aisaka-mai-14b-qwen3-14b
+cd aisaka-mai-14b-qwen3-14b\web
 pip install -r ..\requirements.txt
 python app.py
 ```

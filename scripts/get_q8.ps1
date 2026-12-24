@@ -12,7 +12,7 @@ param(
     [string]$ModelName = "mai-14b",
     [string]$OutDir    = (Join-Path (Split-Path $PSScriptRoot -Parent) "models"),
     [string]$LocalGguf = "",
-    [string]$Repo      = "qiaoyichen7/aisaka-mai-14b-gguf",
+    [string]$Repo      = "qiaoyichen7/aisaka-mai-14b-qwen3-14b",
     [long]  $SizeBytes = 15698542432
 )
 

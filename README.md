@@ -33,13 +33,50 @@
 | 只想看看网页长什么样 | 只装 `requirements.txt`，起 `web/app.py`，界面能开，发消息会提示模型不在线 | 2 分钟 |
 | 用自己已经训好的模型聊天 | 有一个 ollama 模型，`MAI_MODEL=你的模型名 python app.py` | 5 分钟 |
 | 从零复现这个模型 | Qwen3-14B 基座 28GB + 同类多轮数据 + 8GB 以上显卡，按下面五步走 | 下载 1 小时起，训练 45 分钟，导出 20 分钟 |
-| 只想要成品 GGUF | 仓库不发权重，需要自己走第 1 到第 3 步，或找作者要 | 取决于带宽 |
+| 只想要成品模型 | 什么都不用准备，走下面的「下载即用」一节，ollama 自动拉 14.62GB | 看网速，1 小时上下 |
 
 判断「能不能直接用」的三个自查点
 
 - `ollama list` 里有没有你 `MAI_MODEL` 指定的那个名字，没有就会一直转圈或者报模型不存在
 - `python -c "import fastapi, uvicorn, httpx"` 能不能过，缺依赖网页起不来
 - 端口 8000 有没有被占，占了就 `set MAI_PORT=8010`
+
+---
+
+## 下载即用（Q8，不用训练）
+
+权重已经放在 Hugging Face，**不需要显卡去训练，也不需要 clone 本仓库**，一条命令就能拉下来，15GB 左右
+
+```powershell
+# 一条命令：自动下载 14.62GB 的 Q8_0 GGUF 并建好带人设的本地模型
+ollama create mai-14b -f https://huggingface.co/qiaoyichen7/aisaka-mai-14b-gguf/raw/main/Modelfile.hf
+
+ollama run mai-14b
+```
+
+或者先 clone 再用本地 Modelfile（效果一样，方便改参数）
+
+```powershell
+git clone https://github.com/qiaoyichen7/aisaka-mai-14b
+ollama create mai-14b -f aisaka-mai-14b/scripts/Modelfile.hf
+ollama run mai-14b
+```
+
+只想要裸模型、不要人设
+
+```powershell
+ollama run hf.co/qiaoyichen7/aisaka-mai-14b-gguf:Q8_0
+```
+
+| 项 | 数值 |
+|---|---|
+| 模型文件 | `aisaka-mai-14b-Q8_0.gguf`，14.62GB |
+| 显存占用 | 8GB 显卡下约 39% 在显存，其余落内存 |
+| 生成速度 | 约 3 到 7 tok/s（RTX 3060 Ti 8GB 实测） |
+| 磁盘要求 | 模型目录留 16GB 以上，别放 USB 移动硬盘 |
+| LoRA 源码 | 同仓库还放了 245MB 的 `mai-v11-lora-adapter.safetensors`，想自己合并或量出 Q6_K 用它 |
+
+模型主页：**https://huggingface.co/qiaoyichen7/aisaka-mai-14b-gguf**
 
 ---
 
@@ -78,7 +115,8 @@ aisaka-mai-14b/
 ├── scripts/
 │   ├── merge_lora.py                # 流式合并 LoRA，内存峰值 < 2GB
 │   ├── export_pipeline.ps1          # 转 GGUF → 量化 → 建 Ollama 模型
-│   └── Modelfile.template           # Ollama 模型定义
+│   ├── Modelfile.template           # 本地 GGUF 用的 Ollama 模型定义
+│   └── Modelfile.hf                 # FROM 指向 Hugging Face，下载即用
 ├── web/
 │   ├── app.py                       # FastAPI 后端，仿微信多气泡聊天
 │   └── static/
@@ -87,7 +125,8 @@ aisaka-mai-14b/
 ├── data/
 │   └── sample_conversations.json    # 几条示例，展示数据格式
 └── docs/
-    └── TRAINING.md                  # 完整训练记录与踩坑清单
+    ├── TRAINING.md                  # 完整训练记录与踩坑清单
+    └── HF_MODEL_CARD.md             # Hugging Face 模型主页那份说明
 ```
 
 ---

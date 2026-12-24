@@ -1,17 +1,43 @@
 # -*- coding: utf-8 -*-
-"""Windows 原生流式合并 LoRA，逐张量处理，内存峰值 < 2GB
-用法: python merge_win.py <输出目录> <强度倍数>   例如 0.7
+"""流式合并 LoRA 到基座权重，逐张量处理，内存峰值 < 2GB（28GB 的 14B 在 16GB 内存机器上也能合）
+
+用法一（推荐，参数名清楚）
+  python merge_lora.py --base <Qwen3-14B 目录> --adapter <LoRA 输出目录> --out <合并输出目录> --strength 0.7
+
+用法二（按位置传）
+  python merge_lora.py <Qwen3-14B 目录> <LoRA 输出目录> <合并输出目录> [强度]
+
+也可以用环境变量 MAI_BASE / MAI_ADAPTER 代替前两个参数
+强度：1.0 全强度，0.7 更松、更听话
 """
-import json, os, shutil, sys, time
+import argparse, json, os, shutil, sys, time
 import torch
 from safetensors import safe_open
 from safetensors.torch import save_file
 
-BASE = r"D:\AI\Models\Qwen3-14B"
-ADAPTER = r"D:\AI\LLaMA-Factory-out\mai_14b_v11_full"
-OUT = sys.argv[1]
-STRENGTH = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
+_ap = argparse.ArgumentParser(add_help=True)
+_ap.add_argument("pos", nargs="*", help="可选的三个位置参数：基座目录 LoRA目录 输出目录 [强度]")
+_ap.add_argument("--base", default=os.environ.get("MAI_BASE", ""), help="基座 HF 目录（含 model.safetensors.index.json）")
+_ap.add_argument("--adapter", default=os.environ.get("MAI_ADAPTER", ""), help="LoRA 输出目录（含 adapter_model.safetensors）")
+_ap.add_argument("--out", default="", help="合并后的输出目录")
+_ap.add_argument("--strength", type=float, default=None, help="LoRA 强度倍数，默认 1.0")
+_a = _ap.parse_args()
+
+_pos = _a.pos
+BASE = _a.base or (_pos[0] if len(_pos) > 0 else "")
+ADAPTER = _a.adapter or (_pos[1] if len(_pos) > 1 else "")
+OUT = _a.out or (_pos[2] if len(_pos) > 2 else "")
+STRENGTH = _a.strength if _a.strength is not None else (float(_pos[3]) if len(_pos) > 3 else 1.0)
 SHARD_GB = 4.0
+
+if not (BASE and ADAPTER and OUT):
+    print("缺少参数。示例：\n  python merge_lora.py --base D:\\Models\\Qwen3-14B --adapter D:\\out\\lora --out D:\\out\\merged --strength 1.0", file=sys.stderr)
+    sys.exit(2)
+for _d, _what in ((BASE, "基座"), (ADAPTER, "LoRA")):
+    if not os.path.isdir(_d):
+        print(f"{_what}目录不存在：{_d}", file=sys.stderr)
+        sys.exit(2)
+print(f"基座={BASE}\nLoRA={ADAPTER}\n输出={OUT}\n强度={STRENGTH}", flush=True)
 
 os.makedirs(OUT, exist_ok=True)
 

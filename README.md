@@ -24,6 +24,25 @@
 
 ---
 
+## 先看这里：下载之后能用到什么程度
+
+仓库**不含模型权重**，所以「clone 下来就能聊天」这件事不成立，能开箱跑起来的是网页前端和全部脚本
+
+| 你想做的事 | 下载后要补什么 | 大概耗时 |
+|---|---|---|
+| 只想看看网页长什么样 | 只装 `requirements.txt`，起 `web/app.py`，界面能开，发消息会提示模型不在线 | 2 分钟 |
+| 用自己已经训好的模型聊天 | 有一个 ollama 模型，`MAI_MODEL=你的模型名 python app.py` | 5 分钟 |
+| 从零复现这个模型 | Qwen3-14B 基座 28GB + 同类多轮数据 + 8GB 以上显卡，按下面五步走 | 下载 1 小时起，训练 45 分钟，导出 20 分钟 |
+| 只想要成品 GGUF | 仓库不发权重，需要自己走第 1 到第 3 步，或找作者要 | 取决于带宽 |
+
+判断「能不能直接用」的三个自查点
+
+- `ollama list` 里有没有你 `MAI_MODEL` 指定的那个名字，没有就会一直转圈或者报模型不存在
+- `python -c "import fastapi, uvicorn, httpx"` 能不能过，缺依赖网页起不来
+- 端口 8000 有没有被占，占了就 `set MAI_PORT=8010`
+
+---
+
 ## 效果示例
 
 真实输出，走完整 system prompt
@@ -54,6 +73,7 @@ aisaka-mai-14b/
 ├── requirements.txt
 ├── config/
 │   ├── qwen3_14b_mai_qlora.yaml     # LLaMA-Factory 训练配置（路径需自改）
+│   ├── dataset_info.example.json    # 数据集注册示例，抄进 LLaMA-Factory 的 dataset_info.json
 │   └── ds_z3_offload_14b.json       # DeepSpeed ZeRO-3 offload 配置
 ├── scripts/
 │   ├── merge_lora.py                # 流式合并 LoRA，内存峰值 < 2GB
@@ -85,9 +105,22 @@ aisaka-mai-14b/
 
 ### 1. 训练
 
+先把数据注册进 LLaMA-Factory。仓库的 `config/dataset_info.example.json` 可以直接抄一行进 `LLaMA-Factory/data/dataset_info.json`，只改 `file_name`：
+
+```json
+"mai_persona_v11_full_al": {
+  "file_name": "/path/to/mai_persona_v11_full_al.json",
+  "formatting": "sharegpt",
+  "columns": { "messages": "conversations" },
+  "tags": { "role_tag": "role", "content_tag": "content", "user_tag": "user", "assistant_tag": "assistant" }
+}
+```
+
+数据格式见 `data/sample_conversations.json`：每条是一个 `conversations` 数组，元素用 `role` 和 `content`，`user` 与 `assistant` 严格交替，**第 0 轮必须是 user**，否则 LLaMA-Factory 会把整条丢掉。如果你的数据是标准 ShareGPT 的 `from`/`value`，就把 tags 改成 `from`/`value` 与 `human`/`gpt`
+
+然后跑训练，配置文件里的 `/path/to/...` 全都要换成你自己的路径：
+
 ```bash
-# 数据格式：ShareGPT，register 到 dataset_info.json
-# 注意：第 0 轮必须是 user，且 user/assistant 严格交替，否则会被整条丢弃
 cd LLaMA-Factory
 FORCE_TORCHRUN=1 NPROC_PER_NODE=1 python -m llamafactory.launcher train \
   /path/to/config/qwen3_14b_mai_qlora.yaml
@@ -109,8 +142,12 @@ template: qwen3_nothink          # 关掉思考链，回复直接出
 ### 2. 合并 LoRA
 
 ```bash
-python scripts/merge_lora.py <合并后输出目录> 1.0
-# 第三个参数是 LoRA 强度：1.0 全强度，0.7 更松、更听话
+python scripts/merge_lora.py --base  <Qwen3-14B 目录> \
+                             --adapter <LoRA 输出目录> \
+                             --out <合并输出目录> \
+                             --strength 1.0
+# 强度：1.0 全强度，0.7 更松、更听话
+# 也支持按位置传：python scripts/merge_lora.py <基座> <LoRA> <输出> <强度>
 ```
 
 逐张量流式计算 `W + scale × (B @ A)`，内存峰值不到 2GB，28GB 的模型在 16GB 内存的机器上也能合
@@ -131,9 +168,12 @@ llama-quantize.exe mai-f16.gguf mai-Q6_K.gguf Q6_K 6
 ### 4. 导入 Ollama
 
 ```powershell
+# 先把 scripts/Modelfile.template 里的 FROM 改成你的 GGUF 路径
 ollama create mai-14b -f scripts/Modelfile.template
 ollama run mai-14b
 ```
+
+模板里带了一份精简的 SYSTEM，所以 `ollama run` 直接聊也有麻衣的语气；网页版会用自己的完整 system（含长期记忆）覆盖它
 
 **注意**：Ollama 0.40 起已移除 `ADAPTER`（运行时报 `LoRA adapters are no longer supported`），必须先合并权重，不能直接挂 LoRA
 
@@ -152,7 +192,10 @@ python app.py
 |---|---|---|
 | `MAI_MODEL` | 使用的 ollama 模型名 | `mai-14b` |
 | `OLLAMA_URL` | Ollama 地址 | `http://127.0.0.1:11434` |
-| `MAI_ASR_ROOT` | Whisper 模型目录（语音输入用） | `models\whisper` |
+| `MAI_PORT` | 网页端口 | `8000` |
+| `MAI_ASR_ROOT` | Whisper 模型目录（语音输入用） | `web/models/whisper` |
+| `MAI_ASR` | Whisper 尺寸 | `small` |
+| `MAI_HF_MIRROR` | 设成 `1` 时走 hf-mirror 下载 Whisper | 不设，走 HuggingFace 官方 |
 
 前端特性：多气泡渲染、流式输出、`记住：xxx` 长期记忆、图片输入、本地 Whisper 语音转写
 

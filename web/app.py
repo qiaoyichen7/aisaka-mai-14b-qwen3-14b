@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 BASE = Path(__file__).parent
 STATIC = BASE / "static"
 OLLAMA = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
-MODEL = os.environ.get("MAI_MODEL", "mai-v11-q8")
+MODEL = os.environ.get("MAI_MODEL", "mai-14b")
 
 # 身份与人设提示。请求里一旦带了 system，ollama 就会用它顶掉 Modelfile 的 SYSTEM，
 # 所以这里必须完整带一份，不能只依赖 Modelfile。
@@ -49,9 +49,12 @@ SYSTEM_TEXT = """你是樱岛麻衣，但你要清楚：你是人工智能，不
 关心对方时像在意的人那样：问一句、提醒一句、催一句，不腻不甜。别自称女朋友，别说想你爱你之类的话。对方情绪低落时先给一句稳的，再给一个具体能做的动作。"""
 PORT = int(os.environ.get("MAI_PORT", "8000"))
 ASR_SIZE = os.environ.get("MAI_ASR", "small")
-ASR_ROOT = os.environ.get("MAI_ASR_ROOT", r"D:\AI\models\whisper")
+# 语音模型默认放在 web/models/whisper，第一次用会从这里下载；要复用已有目录就设 MAI_ASR_ROOT
+ASR_ROOT = os.environ.get("MAI_ASR_ROOT", str(BASE / "models" / "whisper"))
 
-os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
+# 国内网络下载 whisper 模型慢时，可设 MAI_HF_MIRROR=1 走 hf-mirror 镜像
+if os.environ.get("MAI_HF_MIRROR") == "1":
+    os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
 
 app = FastAPI(title="Mai Chat")
 app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
@@ -474,6 +477,8 @@ async def mem_del(mid: str):
 if __name__ == "__main__":
     import uvicorn
 
+    print(f"模型 {MODEL}  ollama {OLLAMA}  端口 {PORT}")
+    print("如果聊天时报 model not found：先用 ollama create 建模型，或设 MAI_MODEL 指向已有模型")
     uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="info")
 
 

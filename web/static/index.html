@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>桜島</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root{
+    --green:#07C160;
+    --bubble-me:#95EC69;
+    --bg-chat:#EDEDED;
+    --bg-side:#F5F5F5;
+    --line:#E2E2E2;
+    --text:#191919;
+    --sub:#8A8A8A;
+  }
+  html,body{height:100%;}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    background:#DEDEDE;
+    display:flex;align-items:center;justify-content:center;
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+  }
+  .win{
+    width:min(1040px,97vw);height:min(720px,94vh);
+    background:#fff;border-radius:6px;overflow:hidden;
+    display:flex;box-shadow:0 12px 40px rgba(0,0,0,.22);
+  }
+
+  /* ============ 左侧会话列表 ============ */
+  aside{
+    width:262px;flex:0 0 262px;background:var(--bg-side);
+    border-right:1px solid var(--line);display:flex;flex-direction:column;
+  }
+  .side-top{height:58px;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line);}
+  .side-top .avatar{width:34px;height:34px;font-size:13px;background:linear-gradient(135deg,#6E8EF7,#3F5FD6);color:#fff;}
+  .search{
+    flex:1;height:26px;border-radius:4px;background:#E9E9E9;border:0;
+    padding:0 10px;font-size:12.5px;color:#666;outline:none;
+  }
+  .side-list{flex:1;overflow-y:auto;padding:6px 0;}
+  .chat-item{
+    display:flex;gap:10px;padding:10px 14px;cursor:pointer;position:relative;
+    background:#E4E4E4;
+  }
+  .chat-item:hover{background:#DCDCDC;}
+  .chat-item.active{background:#D9D9D9;}
+  .side-foot{height:44px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:flex-end;padding:0 12px;gap:10px;color:#666;}
+  .side-foot .ico{width:24px;height:24px;display:grid;place-items:center;border-radius:4px;cursor:pointer;font-size:15px;}
+  .side-foot .ico:hover{background:#E2E2E2;}
+
+  .avatar{
+    width:42px;height:42px;border-radius:4px;flex:0 0 auto;
+    display:grid;place-items:center;font-size:15px;font-weight:600;color:#fff;
+    background:linear-gradient(135deg,#8E7CC3,#4B3F72);
+    overflow:hidden;user-select:none;
+  }
+  .avatar img{width:100%;height:100%;object-fit:cover;display:block;}
+  .ci-body{flex:1;min-width:0;padding-top:2px;}
+  .ci-name{font-size:14px;font-weight:500;margin-bottom:4px;}
+  .ci-last{font-size:12px;color:#8C8C8C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ci-meta{font-size:11px;color:#9B9B9B;padding-top:3px;white-space:nowrap;}
+
+  /* ============ 右侧聊天区 ============ */
+  main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bg-chat);}
+  .chat-head{
+    height:58px;flex:0 0 58px;background:#F5F5F5;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;padding:0 18px;
+  }
+  .head-left{display:flex;align-items:baseline;gap:10px;}
+  .head-title{font-size:15.5px;font-weight:500;letter-spacing:.2px;}
+  .dot{width:7px;height:7px;border-radius:50%;background:#BBB;display:inline-block;margin-right:6px;vertical-align:1px;}
+  .dot.on{background:var(--green);box-shadow:0 0 0 3px rgba(7,193,96,.14);}
+  .dot.busy{background:#F5A623;animation:pulse 1s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .status{font-size:11.5px;color:var(--sub);}
+  .head-tools{display:flex;align-items:center;gap:8px;}
+  .tbtn{
+    height:26px;padding:0 10px;border:1px solid #DADADA;background:#fff;border-radius:4px;
+    font-size:12px;color:#555;cursor:pointer;display:flex;align-items:center;gap:5px;
+  }
+  .tbtn:hover{background:#F0F0F0;}
+  .tbtn.act{background:#E8F8EF;border-color:#B6E7CB;color:#087F45;}
+
+  .msgs{flex:1;overflow-y:auto;padding:18px 20px 8px;scroll-behavior:smooth;}
+  .msgs::-webkit-scrollbar{width:8px;}
+  .msgs::-webkit-scrollbar-thumb{background:#C9C9C9;border-radius:4px;}
+
+  .time-div{text-align:center;margin:14px 0 16px;}
+  .time-div span{
+    font-size:11.5px;color:#9A9A9A;background:rgba(0,0,0,.045);
+    padding:2px 8px;border-radius:3px;
+  }
+
+  .row{display:flex;margin-bottom:18px;align-items:flex-start;}
+  .row.me{flex-direction:row-reverse;}
+  .bubble-wrap{max-width:min(76%,620px);position:relative;display:flex;flex-direction:column;gap:9px;}
+  .seg{display:flex;gap:10px;align-items:flex-start;}
+  .row.me .seg{flex-direction:row-reverse;}
+  .bubble{
+    position:relative;padding:9px 13px;border-radius:4px;font-size:14.5px;line-height:1.62;
+    background:#fff;word-break:break-word;white-space:pre-wrap;
+    box-shadow:0 1px 1px rgba(0,0,0,.04);
+  }
+  .row.me .bubble{background:var(--bubble-me);}
+  .bubble::after{
+    content:"";position:absolute;top:12px;width:0;height:0;
+    border:6px solid transparent;
+  }
+  .row.mai .bubble::after{left:-11px;border-right-color:#fff;}
+  .row.me .bubble::after{right:-11px;border-left-color:var(--bubble-me);}
+  .bubble.pic{padding:3px;background:#fff;line-height:0;box-shadow:0 1px 1px rgba(0,0,0,.06);}
+  .row.me .bubble.pic{background:transparent;box-shadow:none;padding:0;}
+  .row.me .bubble.pic::after{border-left-color:#fff;}
+  .bubble.pic img{max-width:200px;max-height:200px;border-radius:3px;display:block;cursor:zoom-in;}
+  /* 每条消息各自配头像，跟微信一致 */
+  .seg .avatar{width:40px;height:40px;}
+  .bubble.seg-in{animation:segIn .18s ease-out;}
+  @keyframes segIn{from{transform:translateY(6px);}to{transform:none;}}
+  .bubble-wrap .meta-line{align-self:flex-end;}
+  .row.me .meta-line{align-self:flex-start;}
+  .meta-line{font-size:10.5px;color:#A5A5A5;margin-top:5px;text-align:right;height:12px;}
+  .row.me .meta-line{text-align:left;}
+
+  /* 打字中 */
+  .typing{display:flex;gap:4px;padding:13px 14px;}
+  .typing i{width:6px;height:6px;border-radius:50%;background:#B9B9B9;animation:blink 1.2s infinite;}
+  .typing i:nth-child(2){animation-delay:.2s}
+  .typing i:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}
+
+  /* 思考过程 */
+  .think{
+    margin-bottom:18px;margin-left:52px;max-width:min(66%,560px);
+    font-size:12px;color:#8A8A8A;background:rgba(0,0,0,.03);
+    border-left:2px solid #D6D6D6;padding:6px 10px;border-radius:0 4px 4px 0;
+    white-space:pre-wrap;display:none;
+  }
+
+  /* ============ 输入区 ============ */
+  .composer{flex:0 0 auto;background:#F5F5F5;border-top:1px solid var(--line);position:relative;}
+  .toolbar{height:38px;display:flex;align-items:center;gap:6px;padding:0 14px;}
+  .tool{
+    width:28px;height:28px;border-radius:4px;display:grid;place-items:center;
+    cursor:pointer;font-size:16px;color:#5A5A5A;user-select:none;
+    border:0;background:transparent;padding:0;font-family:inherit;
+  }
+  .tool:hover{background:#E6E6E6;}
+  .tool svg{width:18px;height:18px;fill:#5A5A5A;}
+  .tool.rec{background:#FFE9E9;color:#E64340;}
+  .tool.rec svg{fill:#E64340;}
+  .tool.rec::after{
+    content:'';position:absolute;width:28px;height:28px;border-radius:4px;
+    border:1px solid #E64340;animation:micPulse 1.1s ease-out infinite;
+  }
+  .tool{position:relative;}
+  @keyframes micPulse{
+    0%{transform:scale(1);opacity:.9;}
+    100%{transform:scale(1.45);opacity:0;}
+  }
+  .tool.busy{opacity:.55;cursor:progress;}
+  .rec-tip{position:absolute;left:14px;bottom:44px;background:rgba(40,40,40,.88);color:#fff;
+    font-size:12px;padding:5px 10px;border-radius:12px;display:none;align-items:center;gap:6px;}
+  .rec-tip.on{display:flex;}
+  .rec-tip .vu{width:52px;height:6px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden;}
+  .rec-tip .vu b{display:block;height:100%;width:0;background:#4ADE80;transition:width .1s linear;}
+  .rec-tip .vu b.warn{background:#FBBF24;}
+  .rec-tip .vu b.hot{background:#FF5A5A;}
+  .rec-tip i{width:7px;height:7px;border-radius:50%;background:#FF5A5A;animation:blink 1s infinite;}
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:.2;}}
+  .composer-body{padding:0 14px 12px;}
+  .composer-box{
+    background:#fff;border-radius:4px;border:1px solid #E2E2E2;
+    display:flex;flex-direction:column;
+  }
+  textarea{
+    border:0;outline:none;resize:none;background:transparent;
+    padding:10px 12px 4px;font-size:14.5px;line-height:1.6;
+    font-family:inherit;height:66px;max-height:150px;
+  }
+  .send-row{display:flex;justify-content:flex-end;padding:4px 10px 9px;}
+  .send{
+    height:28px;min-width:66px;padding:0 14px;border:0;border-radius:3px;
+    background:var(--green);color:#fff;font-size:13px;cursor:pointer;
+  }
+  .send:disabled{background:#C6E9D5;cursor:not-allowed;}
+  .send.stop{background:#E25C5C;}
+
+  .previews{display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 8px;}
+  .pv{position:relative;width:56px;height:56px;border-radius:4px;overflow:hidden;border:1px solid #DDD;}
+  .pv img{width:100%;height:100%;object-fit:cover;display:block;}
+  .pv b{
+    position:absolute;top:0;right:0;width:16px;height:16px;background:rgba(0,0,0,.55);color:#fff;
+    font-size:11px;line-height:16px;text-align:center;cursor:pointer;border-bottom-left-radius:4px;
+  }
+  .hint{font-size:11.5px;color:#A8A8A8;padding:0 14px 6px;display:none;}
+
+  .lightbox{
+    position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;
+    align-items:center;justify-content:center;z-index:99;cursor:zoom-out;
+  }
+  .lightbox img{max-width:92vw;max-height:92vh;border-radius:4px;}
+
+  /* 长期记忆面板 */
+  .mem-mask{position:fixed;inset:0;background:rgba(0,0,0,.28);display:none;align-items:center;justify-content:center;z-index:60;}
+  .mem-mask.show{display:flex;}
+  .mem-panel{width:470px;max-width:92vw;max-height:76vh;background:#fff;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.2);display:flex;flex-direction:column;overflow:hidden;}
+  .mem-head{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid #EDEDED;font-size:15px;font-weight:600;color:#222;}
+  .mem-x{cursor:pointer;color:#AAA;font-size:14px;line-height:1;}
+  .mem-x:hover{color:#333;}
+  .mem-tip{padding:9px 16px;font-size:12px;color:#999;background:#FAFAFA;border-bottom:1px solid #F2F2F2;line-height:1.6;}
+  .mem-list{flex:1;overflow-y:auto;padding:4px 0;min-height:80px;}
+  .mem-item{display:flex;gap:10px;align-items:flex-start;padding:9px 16px;font-size:13px;color:#333;line-height:1.55;}
+  .mem-item:hover{background:#F7F7F7;}
+  .mem-item .t{flex:1;word-break:break-word;}
+  .mem-item .d{color:#C8C8C8;cursor:pointer;font-size:12px;flex:0 0 auto;padding-top:2px;}
+  .mem-item .d:hover{color:#E05B5B;}
+  .mem-empty{padding:28px 16px;text-align:center;color:#BBB;font-size:13px;line-height:1.7;}
+  .mem-add{display:flex;gap:8px;padding:10px 14px;border-top:1px solid #EDEDED;}
+  .mem-add input{flex:1;border:1px solid #E3E3E3;border-radius:6px;padding:8px 10px;font-size:13px;outline:none;font-family:inherit;}
+  .mem-add input:focus{border-color:#07C160;}
+  .mem-add button{border:none;background:#07C160;color:#fff;border-radius:6px;padding:0 15px;font-size:13px;cursor:pointer;}
+  .mem-add button:hover{background:#06AD56;}
+  .mem-sec{padding:11px 16px;border-top:1px solid #F0F0F0;background:#FCFCFC;}
+  .mem-sec-t{font-size:13px;color:#444;font-weight:600;margin-bottom:7px;}
+  .mem-sec select{width:100%;padding:7px 9px;font-size:13px;border:1px solid #E3E3E3;border-radius:6px;background:#fff;color:#333;outline:none;font-family:inherit;cursor:pointer;}
+  .mem-sec select:focus{border-color:#07C160;}
+  .mem-sec-d{font-size:11px;color:#AAA;margin-top:6px;line-height:1.5;}
+  .mem-toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-14px);background:rgba(38,38,38,.93);color:#fff;font-size:13px;padding:9px 16px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:80;max-width:70vw;word-break:break-word;}
+  .mem-toast.show{opacity:1;transform:translate(-50%,0);}
+</style>
+</head>
+<body>
+<div class="win">
+  <aside>
+    <div class="side-top">
+      <div class="avatar">我</div>
+      <input class="search" placeholder="搜索（本机单会话）" readonly />
+    </div>
+    <div class="side-list">
+      <div class="chat-item active">
+        <div class="avatar" id="sideAvatar"><img src="/static/avatar-mai.png?v=2" alt="" onerror="this.parentNode.textContent='桜'" /></div>
+        <div class="ci-body">
+          <div class="ci-name">桜島</div>
+          <div class="ci-last" id="sideLast">开始聊天吧</div>
+        </div>
+        <div class="ci-meta" id="sideTime"></div>
+      </div>
+    </div>
+    <div class="side-foot">
+      <div class="ico" title="清空会话" id="btnClear2">🗑</div>
+      <div class="ico" title="设置" id="btnSetting">⚙</div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="chat-head">
+      <div class="head-left">
+        <span class="head-title">桜島</span>
+        <span class="status"><span class="dot" id="dot"></span><span id="statusText">连接中…</span></span>
+      </div>
+      <div class="head-tools">
+        <button class="tbtn" id="btnThink" title="开启后模型会先思考再回答（更慢）">思考</button>
+        <button class="tbtn" id="btnClear">清空</button>
+      </div>
+    </div>
+
+    <div class="msgs" id="msgs"></div>
+
+    <div class="composer">
+      <div class="previews" id="previews"></div>
+      <div class="toolbar">
+        <label class="tool" title="发送图片">
+          <svg viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v9.6l4.2-4.2 3 3 2.6-2.6L19 16V7H5zm3.5 2a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2z"/></svg>
+          <input type="file" id="fileInput" accept="image/*" multiple hidden />
+        </label>
+        <button class="tool" type="button" title="点一下开始录音，再点一下结束并转文字（快捷键 F2）" id="btnMic">
+          <svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zm-6 8a1 1 0 0 1 1 1 5 5 0 0 0 10 0 1 1 0 1 1 2 0 7 7 0 0 1-6 6.92V21h2.5a1 1 0 1 1 0 2h-7a1 1 0 1 1 0-2H11v-2.08A7 7 0 0 1 5 12a1 1 0 0 1 1-1z"/></svg>
+        </button>
+        <div class="tool" title="粘贴图片（Ctrl+V）" id="pasteTip">📋</div>
+        <div style="flex:1"></div>
+        <div class="status" id="tokInfo"></div>
+      </div>
+      <div class="rec-tip" id="recTip"><i></i><span id="recTime">0.0s</span><span class="vu"><b id="vuBar"></b></span><span id="recHint">正在录音，说完再点一下话筒</span></div>
+      <div class="hint" id="hint">可直接拖拽图片进来，或 Ctrl+V 粘贴截图</div>
+      <div class="composer-body">
+        <div class="composer-box">
+          <textarea id="input" placeholder="输入消息，Enter 发送，Shift+Enter 换行"></textarea>
+          <div class="send-row">
+            <button class="send" id="btnSend" disabled>发送</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="lightbox" id="lightbox"><img id="lightboxImg" alt="" /></div>
+
+<div class="mem-mask" id="memMask">
+  <div class="mem-panel">
+    <div class="mem-head"><span>长期记忆</span><span class="mem-x" id="memClose">✕</span></div>
+    <div class="mem-tip">这些内容存在本机 memory.json，清空对话也不会丢。跟她说「记住：……」会自动存进来</div>
+    <div class="mem-list" id="memList"></div>
+    <div class="mem-sec">
+      <div class="mem-sec-t">上下文长度</div>
+      <select id="ctxSel">
+        <option value="4096">4K · 最快 60 tok/s · 纯 GPU</option>
+        <option value="8192">8K · 60 tok/s · 纯 GPU</option>
+        <option value="16384">16K · 50 tok/s · 87% GPU（推荐）</option>
+        <option value="32768">32K · 32 tok/s · 81% GPU</option>
+        <option value="65536">64K · 21 tok/s · 71% GPU</option>
+        <option value="131072">128K · 14 tok/s · 57% GPU 很慢</option>
+      </select>
+      <div class="mem-sec-d">切换后下一次回复要重新加载模型，约 10 秒不出字是正常的</div>
+    </div>
+    <div class="mem-add">
+      <input id="memInput" placeholder="手动加一条，Enter 保存" />
+      <button id="memAddBtn">添加</button>
+    </div>
+  </div>
+</div>
+<div class="mem-toast" id="memToast"></div>
+
+<script>
+const msgsEl = document.getElementById('msgs');
+const inputEl = document.getElementById('input');
+const sendBtn = document.getElementById('btnSend');
+const fileInput = document.getElementById('fileInput');
+const previewsEl = document.getElementById('previews');
+const hintEl = document.getElementById('hint');
+const dotEl = document.getElementById('dot');
+const statusText = document.getElementById('statusText');
+const sideLast = document.getElementById('sideLast');
+const sideTime = document.getElementById('sideTime');
+const tokInfo = document.getElementById('tokInfo');
+
+let history = [];        // [{role, content, images:[base64]}]
+let pending = [];        // 待发送图片 base64
+let thinking = false;
+let busy = false;
+let ctrl = null;
+let lastDay = '';
+
+/* ---------- 状态轮询 ---------- */
+async function pollStatus(){
+  try{
+    const r = await fetch('/api/status');
+    const s = await r.json();
+    if(!s.online){
+      dotEl.className = 'dot';
+      statusText.textContent = 'Ollama 未运行';
+      return;
+    }
+    if(s.loaded){
+      dotEl.className = 'dot on';
+      statusText.textContent = `已加载 · ${s.size_gb || '-'}GB · GPU ${s.gpu_pct ?? '-'}% · ctx ${s.ctx || '-'}`;
+    }else{
+      dotEl.className = 'dot';
+      statusText.textContent = '待加载（首句约 4 秒）';
+    }
+  }catch(e){
+    dotEl.className = 'dot';
+    statusText.textContent = '服务未启动';
+  }
+}
+pollStatus();
+setInterval(pollStatus, 12000);
+
+/* ---------- 渲染 ---------- */
+function nowStr(){
+  const d = new Date();
+  return d.toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'});
+}
+function dayStr(){
+  const d = new Date();
+  return d.toLocaleDateString('zh-CN', {month:'numeric', day:'numeric'});
+}
+function addTimeDivider(){
+  const day = dayStr();
+  if(day === lastDay) return;
+  lastDay = day;
+  const div = document.createElement('div');
+  div.className = 'time-div';
+  const t = new Date().toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'});
+  div.innerHTML = `<span>${day} ${t}</span>`;
+  msgsEl.appendChild(div);
+}
+function avatarEl(who){
+  const a = document.createElement('div');
+  a.className = 'avatar';
+  if(who === 'mai'){
+    const img = document.createElement('img');
+    img.src = '/static/avatar-mai.png?v=2';
+    img.onerror = () => { a.textContent = '麻'; };
+    a.appendChild(img);
+  }else{
+    a.textContent = '我';
+    a.style.background = 'linear-gradient(135deg,#6E8EF7,#3F5FD6)';
+  }
+  return a;
+}
+function newSeg(maiSide){
+  const s = document.createElement('div');
+  s.className = 'seg';
+  s.appendChild(avatarEl(maiSide ? 'mai' : 'me'));
+  const b = document.createElement('div');
+  b.className = 'bubble';
+  s.appendChild(b);
+  return {seg: s, bubble: b};
+}
+function addRow(who, text, images, stamp){
+  addTimeDivider();
+  const me = who === 'me';
+  const row = document.createElement('div');
+  row.className = 'row ' + (me ? 'me' : 'mai');
+
+  const wrap = document.createElement('div');
+  wrap.className = 'bubble-wrap';
+
+  if(images && images.length){
+    images.forEach(b64 => {
+      const {seg, bubble: b} = newSeg(!me);
+      b.className = 'bubble pic';
+      const img = document.createElement('img');
+      img.src = 'data:image/png;base64,' + b64;
+      img.onclick = () => { document.getElementById('lightboxImg').src = img.src; document.getElementById('lightbox').style.display = 'flex'; };
+      img.onload = () => scrollBottom();
+      b.appendChild(img);
+      wrap.appendChild(seg);
+    });
+  }
+  if(text && text.length){
+    const segs = text.split('\n').map(s => s.trim()).filter(s => s.length);
+    (segs.length ? segs : [text]).forEach(t => {
+      const {seg, bubble: b} = newSeg(!me);
+      b.textContent = t;
+      wrap.appendChild(seg);
+    });
+  }
+  if(stamp){
+    const m = document.createElement('div');
+    m.className = 'meta-line';
+    m.textContent = nowStr();
+    wrap.appendChild(m);
+  }
+  row.appendChild(wrap);
+  msgsEl.appendChild(row);
+  scrollBottom();
+  return wrap;
+}
+function scrollBottom(){
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+function emptyState(){
+  msgsEl.innerHTML = '';
+  const div = document.createElement('div');
+  div.className = 'time-div';
+  div.innerHTML = '<span>这是你和桜島的对话 · 本地运行，不会上传网络</span>';
+  msgsEl.appendChild(div);
+  lastDay = dayStr();
+}
+emptyState();
+
+/* ---------- 图片处理 ---------- */
+function fileToB64(file){
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(String(fr.result).split(',')[1]);
+    fr.onerror = rej;
+    fr.readAsDataURL(file);
+  });
+}
+async function addFiles(files){
+  for(const f of files){
+    if(!f.type.startsWith('image/')) continue;
+    if(pending.length >= 4) break;
+    pending.push(await fileToB64(f));
+  }
+  renderPreviews();
+}
+function renderPreviews(){
+  previewsEl.innerHTML = '';
+  pending.forEach((b64, i) => {
+    const d = document.createElement('div');
+    d.className = 'pv';
+    const img = document.createElement('img');
+    img.src = 'data:image/png;base64,' + b64;
+    const x = document.createElement('b');
+    x.textContent = '×';
+    x.onclick = () => { pending.splice(i,1); renderPreviews(); };
+    d.appendChild(img); d.appendChild(x);
+    previewsEl.appendChild(d);
+  });
+  updateSend();
+}
+function updateSend(){
+  sendBtn.disabled = busy ? false : (!inputEl.value.trim() && pending.length === 0);
+  sendBtn.textContent = busy ? '停止' : '发送';
+  sendBtn.classList.toggle('stop', busy);
+}
+inputEl.addEventListener('input', updateSend);
+fileInput.addEventListener('change', e => { addFiles(e.target.files); fileInput.value = ''; });
+
+/* ---------- 语音输入（浏览器录音 → 本地 whisper 转写） ---------- */
+const micBtn = document.getElementById('btnMic');
+const recTip = document.getElementById('recTip');
+const recTimeEl = document.getElementById('recTime');
+const recHint = document.getElementById('recHint');
+const vuBar = document.getElementById('vuBar');
+let mediaRec = null, micStream = null, recChunks = [], recTimer = null, recStart = 0;
+let recMode = null;   // 'browser' = 浏览器录音；'server' = 后端抓本机麦克风
+let micName = '';
+
+function enterRecUI(){
+  recStart = Date.now();
+  tickN = 0;
+  micBtn.classList.add('rec');
+  micBtn.title = '点一下结束录音并转文字';
+  recHint.textContent = '正在录音，说完再点一下话筒';
+  setVu(0);
+  recTip.classList.add('on');
+  recTimeEl.textContent = '0.0s';
+  clearInterval(recTimer); recTimer = setInterval(recTick, 100);
+}
+
+function insertVoice(text, dur){
+  const t = String(text || '').replace(/…/g, '').replace(/[。．.][ \t]*$/, '').trim();
+  if(!t) return false;
+  inputEl.value = (inputEl.value.trim() ? inputEl.value.trim() + ' ' : '') + t;
+  updateSend();
+  inputEl.focus();
+  tokInfo.textContent = dur ? `识别 ${dur}s 音频` : '已转文字';
+  return true;
+}
+
+function recTick(){
+  const s = (Date.now() - recStart) / 1000;
+  recTimeEl.textContent = s.toFixed(1) + 's';
+  if(s > 60) stopRec();   // 60 秒自动结束
+  tickN++;
+  if(tickN % 3 === 0) pollLevel();
+}
+
+/* 音量反馈：知道麦克风到底有没有收到声音 */
+let tickN = 0, audioCtx = null, analyser = null, vuData = null;
+function startMeter(stream){
+  try{
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = audioCtx.createMediaStreamSource(stream);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 1024;
+    src.connect(analyser);
+    vuData = new Uint8Array(analyser.fftSize);
+  }catch(e){ analyser = null; }
+}
+function stopMeter(){
+  try{ if(audioCtx) audioCtx.close(); }catch(e){}
+  audioCtx = null; analyser = null; vuData = null;
+}
+function browserLevel(){
+  if(!analyser || !vuData) return 0;
+  analyser.getByteTimeDomainData(vuData);
+  let m = 0;
+  for(const v of vuData){ const d = Math.abs(v - 128) / 128; if(d > m) m = d; }
+  return m;
+}
+function setVu(l){
+  const pct = Math.min(100, Math.round(l * 350));
+  vuBar.style.width = pct + '%';
+  vuBar.className = pct > 85 ? 'hot' : (pct > 45 ? 'warn' : '');
+}
+async function pollLevel(){
+  if(recMode === 'browser'){
+    const l = browserLevel();
+    setVu(l);
+    if((Date.now() - recStart) > 2500){
+      recHint.textContent = l > 0.02 ? '正在录音，说完再点一下话筒' : '没听到声音，靠近麦克风说话';
+    }
+    return;
+  }
+  try{
+    const r = await fetch('/api/rec/level');
+    const j = await r.json();
+    setVu(j.level || 0);
+    if((Date.now() - recStart) > 2500){
+      if((j.level || 0) > 0.006){
+        recHint.textContent = micName ? '录音中 · ' + micName : '正在录音，说完再点一下话筒';
+      }else{
+        recHint.textContent = '没听到声音，检查麦克风' + (micName ? '（' + micName + '）' : '');
+      }
+    }
+  }catch(e){ /* 忽略 */ }
+}
+
+async function startRec(){
+  recChunks = [];
+  let lastErr = null;
+
+  // 路线一：浏览器自己录（体验最好，需要麦克风权限）
+  if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder){
+    try{
+      if(!micStream || !micStream.active){
+        micStream = await Promise.race([
+          navigator.mediaDevices.getUserMedia({
+            audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1}
+          }),
+          new Promise((_, rej) => setTimeout(() => {
+            const e = new Error('麦克风授权 5 秒无响应');
+            e.name = 'TimeoutError';
+            rej(e);
+          }, 5000))
+        ]);
+      }
+      const mime = ['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus','audio/mp4']
+        .find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+      try{
+        mediaRec = new MediaRecorder(micStream, mime ? {mimeType:mime, audioBitsPerSecond:64000} : undefined);
+      }catch(e){
+        mediaRec = new MediaRecorder(micStream);
+      }
+      mediaRec.ondataavailable = e => { if(e.data && e.data.size) recChunks.push(e.data); };
+      mediaRec.onstop = () => uploadRec();
+      mediaRec.start(200);
+      recMode = 'browser';
+      startMeter(micStream);
+      enterRecUI();
+      return;
+    }catch(err){
+      lastErr = err;
+      // 用户明确拒绝过就别偷偷换成后端录
+      if(err && err.name === 'NotAllowedError'){
+        alert('麦克风权限被拒绝了\n\n在地址栏左侧的图标里允许麦克风，然后重新点话筒');
+        return;
+      }
+      // 其余情况（如浏览器不支持采集）自动降级到后端录音
+    }
+  }
+
+  // 路线二：后端直接抓本机麦克风（任何浏览器都能用）
+  try{
+    const r = await fetch('/api/rec/start', {method:'POST'});
+    const j = await r.json();
+    if(!j.ok){
+      alert('打不开麦克风：' + (j.error || '未知错误') +
+        (lastErr ? '\n\n浏览器录音也失败：' + lastErr.message : ''));
+      return;
+    }
+    recMode = 'server';
+    micBtn.title = '点一下结束录音并转文字';
+    micName = j.device || '';
+    enterRecUI();
+    if(micName) recHint.textContent = '录音中 · ' + micName;
+  }catch(e){
+    alert('录音服务连不上：' + e.message + '\n确认 http://127.0.0.1:8000 还在运行');
+  }
+}
+
+function stopRec(){
+  clearInterval(recTimer); recTimer = null;
+  recTip.classList.remove('on');
+  micBtn.classList.remove('rec');
+  micBtn.title = '点一下开始录音，再点一下结束并转文字';
+  stopMeter();
+  if(recMode === 'browser'){
+    if(mediaRec && mediaRec.state !== 'inactive') mediaRec.stop();
+  }else if(recMode === 'server'){
+    uploadServerRec();
+  }
+}
+
+async function uploadServerRec(){
+  micBtn.classList.add('busy');
+  tokInfo.textContent = '识别中';
+  try{
+    const r = await fetch('/api/rec/stop', {method:'POST'});
+    const j = await r.json();
+    if(j.ok && j.text){
+      if(!insertVoice(j.text, j.dur)){ tokInfo.textContent = '没听清'; }
+    }else{
+      tokInfo.textContent = '没听清';
+      if(j.error && !/太短|没录到/.test(j.error)) alert('识别失败：' + j.error);
+    }
+  }catch(err){
+    tokInfo.textContent = '识别失败';
+    alert('识别请求失败：' + err.message);
+  }finally{
+    micBtn.classList.remove('busy');
+    recMode = null;
+  }
+}
+
+async function uploadRec(){
+  const type = (recChunks[0] && recChunks[0].type) || 'audio/webm';
+  const blob = new Blob(recChunks, {type});
+  recChunks = [];
+  if(blob.size < 2000){ tokInfo.textContent = '录音太短'; return; }
+  micBtn.classList.add('busy');
+  tokInfo.textContent = '识别中';
+  try{
+    const fd = new FormData();
+    const ext = type.includes('mp4') ? 'm4a' : (type.includes('ogg') ? 'ogg' : 'webm');
+    fd.append('file', blob, 'voice.' + ext);
+    const res = await fetch('/api/asr', {method:'POST', body:fd});
+    const j = await res.json();
+    if(j.ok && j.text){
+      insertVoice(j.text, j.dur);
+    }else if(j.error){
+      tokInfo.textContent = '没听清';
+      alert('识别失败：' + j.error);
+    }else{
+      tokInfo.textContent = '没听清';
+    }
+  }catch(err){
+    tokInfo.textContent = '识别失败';
+    alert('识别请求失败：' + err.message);
+  }finally{
+    micBtn.classList.remove('busy');
+    recMode = null;
+  }
+}
+
+micBtn.onclick = () => {
+  if(micBtn.classList.contains('busy')) return;
+  if(recMode){ stopRec(); }
+  else{ startRec(); }
+};
+
+/* 快捷键：F2 开始/结束录音；输入框里按 Enter 也可停止录音 */
+document.addEventListener('keydown', e => {
+  if(e.key === 'F2'){
+    e.preventDefault();
+    if(micBtn.classList.contains('busy')) return;
+    if(recMode) stopRec(); else startRec();
+  }
+});
+
+document.addEventListener('paste', e => {
+  const items = (e.clipboardData || {}).items || [];
+  const files = [];
+  for(const it of items){ if(it.type && it.type.startsWith('image/')) { const f = it.getAsFile(); if(f) files.push(f); } }
+  if(files.length){ e.preventDefault(); addFiles(files); }
+});
+['dragover','dragenter'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); hintEl.style.display='block'; }));
+['dragleave','drop'].forEach(t => document.addEventListener(t, e => { if(t==='drop') e.preventDefault(); hintEl.style.display='none'; }));
+document.addEventListener('drop', e => { if(e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+
+document.getElementById('lightbox').onclick = () => { document.getElementById('lightbox').style.display = 'none'; };
+
+/* ---------- 发送 ---------- */
+async function send(){
+  if(busy){ if(ctrl) ctrl.abort(); return; }
+  const text = inputEl.value.trim();
+  if(!text && !pending.length) return;
+
+  const imgs = pending.slice();
+  pending = []; renderPreviews();
+  inputEl.value = '';
+  inputEl.style.height = '66px';
+  updateSend();
+
+  addRow('me', text, imgs, true);
+  history.push({role:'user', content: text, images: imgs});
+
+  // 机器人气泡
+  const wrap = addRow('mai', '', null, false);
+  let bubble = null;
+  let typingNode = null;
+  (function(){
+    const t = newSeg(true);
+    typingNode = t.seg;
+    bubble = t.bubble;
+    bubble.innerHTML = '<div class="typing"><i></i><i></i><i></i></div>';
+    wrap.appendChild(typingNode);
+  })();
+  const clearTyping = () => { if(typingNode){ typingNode.remove(); typingNode = null; } bubble = null; };
+
+  // 按换行把回复拆成多条气泡，第 2 条起隔半秒再冒出来，像一条条发过来
+  let segEls = [];
+  let segTexts = [];
+  let segQueued = [];
+  function mountSeg(b){
+    const m = wrap.querySelector('.meta-line');
+    if(m) wrap.insertBefore(b, m); else wrap.appendChild(b);
+  }
+  function setSegs(full, incoming){
+    const segs = full.split('\n').map(s => s.trim()).filter(s => s.length);
+    for(let i = 0; i < segs.length; i++){
+      segTexts[i] = segs[i];
+      if(segEls[i]){
+        if(segEls[i].textContent !== segs[i]) segEls[i].textContent = segs[i];
+      }else if(!segQueued[i]){
+        segQueued[i] = true;
+        const place = (incoming) => {
+          const {seg, bubble: b} = newSeg(true);
+          b.textContent = segTexts[i] || '';
+          if(incoming) b.className = 'bubble seg-in';
+          mountSeg(seg);
+          segEls[i] = b;
+          scrollBottom();
+        };
+        if(i === 0 || !incoming){
+          place(false);
+        }else{
+          const wait = 520 + Math.random() * 300;
+          setTimeout(() => {
+            if(segEls[i] || !segTexts[i]) return;
+            place(true);
+          }, wait);
+        }
+      }
+    }
+    for(let i = segs.length; i < segTexts.length; i++){
+      if(segEls[i]){ const sc = segEls[i].closest('.seg'); (sc || segEls[i]).remove(); segEls[i] = null; }
+      segQueued[i] = false;
+    }
+    segTexts.length = segs.length;
+  }
+
+  const thinkBox = document.createElement('div');
+  thinkBox.className = 'think';
+  msgsEl.appendChild(thinkBox);
+
+  busy = true; updateSend();
+  dotEl.className = 'dot busy';
+  ctrl = new AbortController();
+
+  let answer = '';
+  let thinkText = '';
+  let meta = null;
+
+  try{
+    const resp = await fetch('/api/chat', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({messages: history, think: thinking, num_ctx: CTX}),
+      signal: ctrl.signal
+    });
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    while(true){
+      const {value, done} = await reader.read();
+      if(done) break;
+      buf += dec.decode(value, {stream:true});
+      const parts = buf.split('\n\n');
+      buf = parts.pop();
+      for(const p of parts){
+        const line = p.trim();
+        if(!line.startsWith('data:')) continue;
+        let obj;
+        try{ obj = JSON.parse(line.slice(5).trim()); }catch(e){ continue; }
+        if(obj.error){
+          clearTyping();
+          answer = '出错了：' + obj.error;
+          setSegs(answer);
+          if(segEls[0]) segEls[0].style.color = '#C0392B';
+        }
+        if(obj.memory){
+          memToast('已记住：' + obj.memory.text);
+          if(memMask.classList.contains('show')) loadMem();
+        }
+        if(obj.thinking){
+          thinkText += obj.thinking;
+          thinkBox.textContent = thinkText;
+          if(thinking) thinkBox.style.display = 'block';
+          scrollBottom();
+        }
+        if(obj.delta){
+          clearTyping();
+          answer += obj.delta;
+          setSegs(answer, true);
+          scrollBottom();
+        }
+        if(obj.done){ meta = obj; }
+      }
+    }
+  }catch(e){
+    if(e.name === 'AbortError'){
+      if(!answer){ answer = '（已停止）'; clearTyping(); setSegs(answer); }
+    }else{
+      clearTyping();
+      answer = '连接失败：' + e.message;
+      setSegs(answer);
+    }
+  }finally{
+    busy = false; ctrl = null; updateSend();
+    dotEl.className = 'dot on';
+    // 排版兜底：去掉省略号、去掉每段结尾句号（问号等保留）
+    if(answer){
+      const cleaned = answer.split('\n').map(s => s.replace(/…/g, '').replace(/[。]+$/, '').trim()).filter(s => s.length).join('\n');
+      answer = cleaned;
+      setSegs(cleaned, true);
+    }
+    if(answer || segEls.length){
+      const m = document.createElement('div');
+      m.className = 'meta-line';
+      let txt = nowStr();
+      if(meta && meta.eval_count && meta.eval_duration){
+        const rate = (meta.eval_count / (meta.eval_duration/1e9)).toFixed(1);
+        txt += ` · ${meta.eval_count} tok · ${rate} tok/s`;
+        tokInfo.textContent = `上一句 ${rate} tok/s`;
+      }
+      m.textContent = txt;
+      wrap.appendChild(m);
+    }
+    if(answer) history.push({role:'assistant', content: answer});
+    sideLast.textContent = (answer || '…').replace(/\n/g, ' ').slice(0, 24);
+    sideTime.textContent = nowStr();
+    scrollBottom();
+    pollStatus();
+  }
+}
+sendBtn.onclick = send;
+inputEl.addEventListener('keydown', e => {
+  if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); send(); }
+});
+inputEl.addEventListener('input', () => {
+  inputEl.style.height = 'auto';
+  inputEl.style.height = Math.min(150, Math.max(66, inputEl.scrollHeight)) + 'px';
+});
+
+/* ---------- 长期记忆 ---------- */
+const memMask = document.getElementById('memMask');
+const memList = document.getElementById('memList');
+const memInput = document.getElementById('memInput');
+const memToastEl = document.getElementById('memToast');
+const ctxSel = document.getElementById('ctxSel');
+let CTX = parseInt(localStorage.getItem('mai_ctx') || '16384', 10);
+if([4096,8192,16384,32768,65536,131072].indexOf(CTX) < 0) CTX = 16384;
+ctxSel.value = String(CTX);
+ctxSel.onchange = () => {
+  CTX = parseInt(ctxSel.value, 10);
+  try{ localStorage.setItem('mai_ctx', String(CTX)); }catch(e){}
+  memToast('上下文改成 ' + (CTX / 1024) + 'K，下一条要重新加载模型');
+};
+let memToastTimer = null;
+
+function memToast(text){
+  memToastEl.textContent = text;
+  memToastEl.classList.add('show');
+  clearTimeout(memToastTimer);
+  memToastTimer = setTimeout(() => memToastEl.classList.remove('show'), 3000);
+}
+
+function renderMem(items){
+  memList.innerHTML = '';
+  if(!items || !items.length){
+    const e = document.createElement('div');
+    e.className = 'mem-empty';
+    e.textContent = '还没有记忆';
+    memList.appendChild(e);
+    return;
+  }
+  items.forEach(it => {
+    const row = document.createElement('div');
+    row.className = 'mem-item';
+    const t = document.createElement('div');
+    t.className = 't';
+    t.textContent = it.text;
+    const d = document.createElement('div');
+    d.className = 'd';
+    d.textContent = '删除';
+    d.onclick = async () => {
+      try{
+        const r = await fetch('/api/memory/' + encodeURIComponent(it.id), {method:'DELETE'});
+        const j = await r.json();
+        renderMem(j.items || []);
+      }catch(e){}
+    };
+    row.appendChild(t);
+    row.appendChild(d);
+    memList.appendChild(row);
+  });
+}
+
+async function loadMem(){
+  try{
+    const r = await fetch('/api/memory');
+    const j = await r.json();
+    renderMem(j.items || []);
+  }catch(e){
+    renderMem([]);
+  }
+}
+
+async function addMemManual(){
+  const v = memInput.value.trim();
+  if(!v) return;
+  memInput.value = '';
+  try{
+    const r = await fetch('/api/memory', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({text: v})
+    });
+    const j = await r.json();
+    renderMem(j.items || []);
+    if(!j.ok) memToast('这条已经有了');
+  }catch(e){
+    memToast('保存失败');
+  }
+}
+
+document.getElementById('btnSetting').onclick = () => { memMask.classList.add('show'); loadMem(); };
+document.getElementById('memClose').onclick = () => memMask.classList.remove('show');
+memMask.onclick = e => { if(e.target === memMask) memMask.classList.remove('show'); };
+document.getElementById('memAddBtn').onclick = addMemManual;
+memInput.addEventListener('keydown', e => {
+  if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); addMemManual(); }
+});
+
+/* ---------- 其他按钮 ---------- */
+document.getElementById('btnThink').onclick = e => {
+  thinking = !thinking;
+  e.currentTarget.classList.toggle('act', thinking);
+};
+function clearAll(){
+  history = []; pending = []; renderPreviews(); emptyState();
+  sideLast.textContent = '开始聊天吧'; sideTime.textContent = ''; tokInfo.textContent = '';
+}
+document.getElementById('btnClear').onclick = clearAll;
+document.getElementById('btnClear2').onclick = clearAll;
+document.getElementById('pasteTip').onclick = () => { hintEl.style.display = 'block'; setTimeout(()=>hintEl.style.display='none', 2600); };
+setTimeout(()=>{ inputEl.focus(); }, 300);
+</script>
+</body>
+</html>

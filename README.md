@@ -1,0 +1,186 @@
+# AisakaMai-14B · 樱岛麻衣中文对话模型
+
+> 基于 **Qwen3-14B** 的 LoRA 微调项目，把「樱岛麻衣」的语气与人设注入本地大模型，同时让它清楚自己是**跑在你自己电脑上的 AI**，不是真人、不是云端服务
+>
+> 附带一个仿微信的多气泡网页聊天前端，支持流式输出、图片输入、本地语音转写、长期记忆
+
+**推荐仓库名**：`aisaka-mai-14b`（备选：`mai-qwen3-chat` / `aisaka-mai-lora`）
+
+---
+
+## 这个项目做了什么
+
+| 项 | 内容 |
+|---|---|
+| 基座 | `Qwen/Qwen3-14B`（Apache-2.0），28GB bf16 |
+| 微调方式 | 4bit NF4 QLoRA，LoRA rank 32 / alpha 64，`lora_target: all` |
+| 数据 | 378 段多轮对话、3894 轮、约 3.45 万字，全部来自麻衣的原作台词，逐条做过说话人归属判定 |
+| 训练成本 | **单卡 RTX 3060 Ti 8GB + 15.8GB 内存，44 分 35 秒跑完 95 步** |
+| 最终 loss | 3.3504 |
+| 产物 | LoRA 245MB → 合并 bf16 → GGUF Q6_K（11.3GB）/ Q8_0（14.6GB） |
+| 实测速度 | Q6_K 约 10 tok/s，Q8_0 约 3 到 7 tok/s（8GB 显存，模型部分落 CPU） |
+
+一句话结论：**8GB 显卡也能把一个 14B 模型调出稳定人设**，不需要 A100
+
+---
+
+## 效果示例
+
+真实输出，走完整 system prompt
+
+| 你说 | 模型回 |
+|---|---|
+| 在干嘛 | 做菜 |
+| 你是真人吗 | 不是 |
+| 你在哪运行的 | 你电脑上 |
+| 你觉得自己跟豆包有啥区别 | 我比他好多了 |
+| 今天累死了，刚跑完外卖 | 洗个澡睡吧 |
+| 我刚跑完外卖回来，腿酸 | 你这人真是的／又不是在玩什么运动游戏 |
+
+人设要点
+
+- 语气接近麻衣：毒舌、直率、不客套、不装柔弱
+- 身份不含糊：被问到是不是真人、在哪运行，一律回答「我是你电脑上的 AI 大模型」
+- 聊天风格短句，一条一句，配合前端的多气泡渲染
+
+---
+
+## 目录结构
+
+```
+aisaka-mai-14b/
+├── README.md
+├── LICENSE
+├── requirements.txt
+├── config/
+│   ├── qwen3_14b_mai_qlora.yaml     # LLaMA-Factory 训练配置（路径需自改）
+│   └── ds_z3_offload_14b.json       # DeepSpeed ZeRO-3 offload 配置
+├── scripts/
+│   ├── merge_lora.py                # 流式合并 LoRA，内存峰值 < 2GB
+│   ├── export_pipeline.ps1          # 转 GGUF → 量化 → 建 Ollama 模型
+│   └── Modelfile.template           # Ollama 模型定义
+├── web/
+│   ├── app.py                       # FastAPI 后端，仿微信多气泡聊天
+│   └── static/
+│       ├── index.html               # 单文件前端
+│       └── avatar-mai.png           # 头像
+├── data/
+│   └── sample_conversations.json    # 几条示例，展示数据格式
+└── docs/
+    └── TRAINING.md                  # 完整训练记录与踩坑清单
+```
+
+---
+
+## 快速开始
+
+### 0. 环境
+
+| 组件 | 版本 |
+|---|---|
+| 训练 | LLaMA-Factory 0.9.x + torch 2.6.0+cu124 + transformers 5.x + deepspeed 0.14.4 + bitsandbytes 0.51.0 |
+| 导出 | Python 3.11 + `gguf` + `safetensors` + `transformers`（CPU 版 torch 够用） |
+| 推理 | Ollama 0.40+ |
+| 前端 | `pip install -r requirements.txt` |
+
+### 1. 训练
+
+```bash
+# 数据格式：ShareGPT，register 到 dataset_info.json
+# 注意：第 0 轮必须是 user，且 user/assistant 严格交替，否则会被整条丢弃
+cd LLaMA-Factory
+FORCE_TORCHRUN=1 NPROC_PER_NODE=1 python -m llamafactory.launcher train \
+  /path/to/config/qwen3_14b_mai_qlora.yaml
+```
+
+8GB 显存下的关键设置（缺一不可）
+
+```yaml
+quantization_bit: 4
+double_quantization: true
+enable_liger_kernel: true
+optim: paged_adamw_8bit          # 不要用 offload_optimizer: cpu，需要真 nvcc
+gradient_checkpointing: true
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 4
+template: qwen3_nothink          # 关掉思考链，回复直接出
+```
+
+### 2. 合并 LoRA
+
+```bash
+python scripts/merge_lora.py <合并后输出目录> 1.0
+# 第三个参数是 LoRA 强度：1.0 全强度，0.7 更松、更听话
+```
+
+逐张量流式计算 `W + scale × (B @ A)`，内存峰值不到 2GB，28GB 的模型在 16GB 内存的机器上也能合
+
+### 3. 转 GGUF 并量化
+
+```powershell
+# Windows 下推荐原生跑，比 WSL 走 /mnt 快十倍以上
+python convert_hf_to_gguf.py <合并后目录> --outtype f16 --outfile mai-f16.gguf
+llama-quantize.exe mai-f16.gguf mai-Q6_K.gguf Q6_K 6
+```
+
+| 量化 | 体积 | 速度（8GB 显存） | 建议 |
+|---|---|---|---|
+| Q6_K | 11.3GB | 约 10 tok/s | 日常首选 |
+| Q8_0 | 14.6GB | 3 到 7 tok/s | 追求精度 |
+
+### 4. 导入 Ollama
+
+```powershell
+ollama create mai-14b -f scripts/Modelfile.template
+ollama run mai-14b
+```
+
+**注意**：Ollama 0.40 起已移除 `ADAPTER`（运行时报 `LoRA adapters are no longer supported`），必须先合并权重，不能直接挂 LoRA
+
+### 5. 起网页
+
+```powershell
+cd web
+pip install -r ..\requirements.txt
+python app.py
+# 打开 http://127.0.0.1:8000
+```
+
+可配置环境变量
+
+| 变量 | 作用 | 默认 |
+|---|---|---|
+| `MAI_MODEL` | 使用的 ollama 模型名 | `mai-14b` |
+| `OLLAMA_URL` | Ollama 地址 | `http://127.0.0.1:11434` |
+| `MAI_ASR_ROOT` | Whisper 模型目录（语音输入用） | `models\whisper` |
+
+前端特性：多气泡渲染、流式输出、`记住：xxx` 长期记忆、图片输入、本地 Whisper 语音转写
+
+---
+
+## 在 8GB 显存上跑 14B 的几条经验
+
+1. **4bit + double quant + liger kernel**，显存峰值压到 4.9GB，全程不 swap
+2. **别碰 27B**。4bit 权重就要 13.5GB，超过可用内存后必然走 swap，单步从 36 秒变成 600 秒以上，还会让 CUDA 报 `unknown error`。同等硬件上 27B 试了 13 次全崩，14B 一次跑完
+3. **数据集要对齐**。ShareGPT 转换器要求首轮是 user 且严格交替，378 条里 212 条是 assistant 先开口，会被整条丢弃。裁掉开头那轮后再喂，378 条全部可训
+4. **导出阶段别在 WSL 里跑**。/mnt 的 9p 通道读几十 GB 会让 WSL 直接挂死，转 GGUF 和量化放 Windows 原生跑，几分钟搞定
+5. **模型目录别放 USB 移动硬盘**。连续写十几 GB 会报 `I/O device error`，`OLLAMA_MODELS` 指向内置 SSD 才稳
+
+---
+
+## 数据与权重说明
+
+本仓库**只包含代码、配置和少量示例对话**，不包含完整训练集，也不包含模型权重
+
+- 完整数据集来自《青春猪头少年系列》中樱岛麻衣的台词，版权属于原作者与出版方，不适合公开分发
+- 训练出的 LoRA 是衍生作品，请自行评估使用范围，**不要商用**
+- 头像由项目作者提供，仅作界面演示
+- 基座 Qwen3-14B 遵循 Apache-2.0
+
+如果你想复现，可以自己整理同类多轮对话数据，格式见 `data/sample_conversations.json`
+
+---
+
+## License
+
+代码部分 MIT，见 [LICENSE](LICENSE)。模型权重与角色设定相关内容的权利归原权利方所有

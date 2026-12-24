@@ -1,0 +1,16 @@
+# Ollama 模型定义模板
+# 用法: ollama create mai-14b -f Modelfile.template
+#
+# 注意两点
+# 1. Ollama 0.40+ 不再支持 ADAPTER，LoRA 必须先用 scripts/merge_lora.py 合进权重
+# 2. Qwen3 的 GGUF 自带官方 chat 模板，已经处理了 nothink；请求里带 "think": false 即可
+#    不要在 Modelfile 里手写 TEMPLATE，assistant 后面多一个换行就会让模型只回两三个字
+
+FROM /path/to/mai-Q6_K.gguf
+
+PARAMETER temperature 0.85
+PARAMETER top_p 0.9
+PARAMETER top_k 40
+PARAMETER presence_penalty 1.0
+PARAMETER repeat_penalty 1.05
+PARAMETER num_ctx 8192

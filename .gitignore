@@ -1,0 +1,19 @@
+# 忽略：权重、数据、运行产物、隐私文件
+*.safetensors
+*.gguf
+*.bin
+*.pt
+*.pth
+*.ckpt
+
+# 私有运行时文件
+memory.json
+*.log
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 系统
+.DS_Store
+Thumbs.db

@@ -25,8 +25,9 @@ tags:
 
 | 文件 | 量化 | 体积 | 说明 |
 |---|---|---|---|
-| `aisaka-mai-14b-Q8_0.gguf` | Q8_0 | 14.62GB | 精度优先，8GB 显存下约 3 到 7 tok/s，模型部分落 CPU |
-| `mai-v11-lora-adapter.safetensors` | LoRA | 245MB | 只有 adapter，rank 32 / alpha 64，可自行合并到 Qwen3-14B |
+| `aisaka-mai-14b-Q8_0.gguf` | Q8_0 | 14.62GB | LoRA 已融合进权重的 GGUF，精度优先，8GB 显存下约 3 到 7 tok/s，模型部分落 CPU |
+
+发布策略：**不公开完整训练集，也不上传原始 LoRA adapter，只发布融合后的权重**。
 
 ## 下载即用（Ollama 0.40+）
 
@@ -43,7 +44,7 @@ ollama run mai-14b
 **备选：ollama 直接拉**
 
 ```powershell
-ollama run hf.co/qiaoyichen7/aisaka-mai-14b-qwen3-14b:Q8_0
+ollama run hf.co/qiaoyichen7/mai-sakurajima-14b-qwen3-14b:Q8_0
 ```
 
 这条要求 `hf.co` 直连，挂着 TUN 类代理时会报 `redirect target not allowed: hf.co resolves to non-public 198.18.x.x`，那就用上面的脚本
@@ -51,7 +52,7 @@ ollama run hf.co/qiaoyichen7/aisaka-mai-14b-qwen3-14b:Q8_0
 **手工：自己拼 Modelfile**
 
 ```powershell
-irm https://huggingface.co/qiaoyichen7/aisaka-mai-14b-qwen3-14b/raw/main/Modelfile.hf -OutFile Modelfile.hf
+irm https://huggingface.co/qiaoyichen7/mai-sakurajima-14b-qwen3-14b/raw/main/Modelfile.hf -OutFile Modelfile.hf
 # 把 FROM 改成本地 gguf 路径
 ollama create mai-14b -f Modelfile.hf
 ollama run mai-14b
@@ -62,7 +63,7 @@ ollama run mai-14b
 `Modelfile.hf` 就在本仓库里，内容等价于：
 
 ```
-FROM hf.co/qiaoyichen7/aisaka-mai-14b-qwen3-14b:Q8_0
+FROM hf.co/qiaoyichen7/mai-sakurajima-14b-qwen3-14b:Q8_0
 PARAMETER temperature 0.85
 PARAMETER top_p 0.9
 PARAMETER top_k 40
@@ -75,7 +76,7 @@ SYSTEM """你是樱岛麻衣，但你是人工智能，不是真人...（完整�
 不想带人设、只想要裸模型，也可以直接
 
 ```powershell
-ollama run hf.co/qiaoyichen7/aisaka-mai-14b-qwen3-14b:Q8_0
+ollama run hf.co/qiaoyichen7/mai-sakurajima-14b-qwen3-14b:Q8_0
 ```
 
 ## 硬件实测
@@ -89,7 +90,7 @@ ollama run hf.co/qiaoyichen7/aisaka-mai-14b-qwen3-14b:Q8_0
 | 生成速度 | 约 3 到 7 tok/s |
 | 上下文 | 8k 起步，`num_ctx` 调到 16384 也能跑，只是更慢 |
 
-显存更富裕的机器建议直接用 Q8_0；只有 8GB 显存又想要速度，可以自行从 adapter 合并后量出 Q6_K（约 11.29GB，接近 10 tok/s）
+显存更富裕的机器建议直接用 Q8_0；只有 8GB 显存又想要速度，可以自行对这份融合 GGUF 再量化出 Q6_K（约 11.29GB，接近 10 tok/s）
 
 ## 效果示例
 

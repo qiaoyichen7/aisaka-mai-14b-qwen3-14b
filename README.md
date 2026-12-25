@@ -5,7 +5,7 @@
 
 ## 下载即用
 
-不想训练的话，权重在 Hugging Face：**https://huggingface.co/qiaoyichen7/aisaka-mai-14b-qwen3-14b**
+不想训练的话，权重在 Hugging Face：**https://huggingface.co/qiaoyichen7/mai-sakurajima-14b-qwen3-14b**
 
 ```powershell
 git clone https://github.com/qiaoyichen7/mai-sakurajima-14b-qwen3-14b
@@ -17,7 +17,7 @@ ollama run mai-14b
 也可以让 ollama 自己拉，要求 `hf.co` 能直连
 
 ```powershell
-ollama run hf.co/qiaoyichen7/aisaka-mai-14b-qwen3-14b:Q8_0
+ollama run hf.co/qiaoyichen7/mai-sakurajima-14b-qwen3-14b:Q8_0
 ```
 
 ## 目录结构

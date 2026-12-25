@@ -6,7 +6,7 @@
 #
 # 注意：不要在 Modelfile 里手写 TEMPLATE，Qwen3 的 GGUF 自带官方 chat 模板
 
-FROM hf.co/qiaoyichen7/aisaka-mai-14b-qwen3-14b:Q8_0
+FROM hf.co/qiaoyichen7/mai-sakurajima-14b-qwen3-14b:Q8_0
 
 PARAMETER temperature 0.85
 PARAMETER top_p 0.9

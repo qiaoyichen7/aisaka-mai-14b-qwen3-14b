@@ -1,4 +1,4 @@
-# aisaka-mai-14b/Qwen3-14B · 樱岛麻衣中文本地部署小模型人机恋小说对话版
+# mai-sakurajima-14b/Qwen3-14B · 樱岛麻衣中文本地部署小模型人机恋小说对话版
 
 > 基于 **Qwen3-14B** 的 LoRA 微调项目
 > 附带一个仿微信的多气泡网页聊天前端，支持流式输出、图片输入、本地语音转写、长期记忆
@@ -8,8 +8,8 @@
 不想训练的话，权重在 Hugging Face：**https://huggingface.co/qiaoyichen7/aisaka-mai-14b-qwen3-14b**
 
 ```powershell
-git clone https://github.com/qiaoyichen7/aisaka-mai-14b-qwen3-14b
-pwsh -File aisaka-mai-14b-qwen3-14b\scripts\get_q8.ps1
+git clone https://github.com/qiaoyichen7/mai-sakurajima-14b-qwen3-14b
+pwsh -File mai-sakurajima-14b-qwen3-14b\scripts\get_q8.ps1
 ollama run mai-14b
 ```
 
@@ -23,7 +23,7 @@ ollama run hf.co/qiaoyichen7/aisaka-mai-14b-qwen3-14b:Q8_0
 ## 目录结构
 
 ```
-aisaka-mai-14b/
+mai-sakurajima-14b/
 ├── README.md
 ├── LICENSE
 ├── requirements.txt
@@ -145,7 +145,7 @@ python app.py
 
 ## 数据与权重说明
 
-本仓库**只包含代码、配置和少量示例对话**，不包含完整训练集，也不包含模型权重
+本仓库**只包含代码、配置和少量示例对话**，训练集的公开策略为：**不上传完整训练集，也不上传原始 LoRA adapter，只发布融合后的权重**（HF 上的 `aisaka-mai-14b-Q8_0.gguf`）
 
 - 完整数据集来自《青春猪头少年系列》中樱岛麻衣的台词，版权属于原作者与出版方，不适合公开分发
 - 训练出的 LoRA 是衍生作品，请自行评估使用范围，**不要商用**

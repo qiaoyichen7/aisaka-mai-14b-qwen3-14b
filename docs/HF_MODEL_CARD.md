@@ -15,11 +15,11 @@ tags:
   - conversational
 ---
 
-# aisaka-mai-14b/Qwen3-14B · 樱岛麻衣中文本地大模型小说对话版（GGUF）
+# mai-sakurajima-14b/Qwen3-14B · 樱岛麻衣中文本地大模型小说对话版（GGUF）
 
 基于 **Qwen/Qwen3-14B** 的 QLoRA 微调，把「樱岛麻衣」的语气与人设注入一个跑在本地电脑上的中文对话模型
 
-代码、训练配置与网页前端在 GitHub：**[qiaoyichen7/aisaka-mai-14b-qwen3-14b](https://github.com/qiaoyichen7/aisaka-mai-14b-qwen3-14b)**
+代码、训练配置与网页前端在 GitHub：**[qiaoyichen7/mai-sakurajima-14b-qwen3-14b](https://github.com/qiaoyichen7/mai-sakurajima-14b-qwen3-14b)**
 
 ## 文件说明
 
@@ -35,8 +35,8 @@ tags:
 **推荐：脚本装（断点续传）**
 
 ```powershell
-git clone https://github.com/qiaoyichen7/aisaka-mai-14b-qwen3-14b
-pwsh -File aisaka-mai-14b-qwen3-14b\scripts\get_q8.ps1
+git clone https://github.com/qiaoyichen7/mai-sakurajima-14b-qwen3-14b
+pwsh -File mai-sakurajima-14b-qwen3-14b\scripts\get_q8.ps1
 ollama run mai-14b
 ```
 
@@ -110,8 +110,8 @@ ollama run hf.co/qiaoyichen7/aisaka-mai-14b-qwen3-14b:Q8_0
 GitHub 仓库里带一个仿微信多气泡的网页界面，支持流式输出、图片输入、本地 Whisper 语音、`记住：xxx` 长期记忆
 
 ```powershell
-git clone https://github.com/qiaoyichen7/aisaka-mai-14b-qwen3-14b
-cd aisaka-mai-14b-qwen3-14b\web
+git clone https://github.com/qiaoyichen7/mai-sakurajima-14b-qwen3-14b
+cd mai-sakurajima-14b-qwen3-14b\web
 pip install -r ..\requirements.txt
 python app.py
 ```
